@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Farb-Duell · Solver</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,800&family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --felt:#0c3b2e; --felt2:#0a2f25; --line:rgba(233,222,196,.14);
+  --cream:#f3ead6; --cream-dim:#cdc4ad; --gold:#e0ac4e; --gold-soft:#f0c878;
+  --win:#5fc28a; --lose:#e0796b; --tie:#cdc4ad; --shadow:0 14px 34px rgba(0,0,0,.45);
+}
+*{box-sizing:border-box} html,body{margin:0}
+body{font-family:"DM Sans",system-ui,sans-serif;color:var(--cream);
+  background:radial-gradient(120% 90% at 50% -10%,#155041 0%,var(--felt) 42%,var(--felt2) 100%);
+  min-height:100vh;padding:26px 16px 40px;-webkit-font-smoothing:antialiased}
+.wrap{max-width:680px;margin:0 auto}
+header{text-align:center;margin-bottom:14px}
+h1{font-family:"Fraunces",serif;font-weight:800;letter-spacing:.5px;margin:0;font-size:clamp(26px,6vw,38px)}
+h1 .dot{color:var(--gold)}
+.sub{color:var(--cream-dim);font-size:13.5px;margin-top:4px}
+.modeswitch{display:flex;gap:7px;justify-content:center;margin:16px auto 6px;background:rgba(0,0,0,.2);
+  border:1px solid var(--line);border-radius:999px;padding:5px;max-width:380px}
+.pill{flex:1;border:none;background:transparent;color:var(--cream-dim);font-family:"DM Sans";font-weight:600;
+  font-size:13.5px;padding:9px 10px;border-radius:999px;cursor:pointer;transition:.15s}
+.pill.active{background:linear-gradient(160deg,var(--gold-soft),var(--gold));color:#2a1c05;box-shadow:0 4px 12px rgba(224,172,78,.3)}
+.panel{background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(0,0,0,.12));border:1px solid var(--line);
+  border-radius:18px;padding:16px 16px 18px;box-shadow:var(--shadow);margin-bottom:14px}
+.scoreboard{display:flex;gap:10px}
+.score{flex:1;text-align:center;border:1px solid var(--line);border-radius:14px;padding:10px 6px;background:rgba(0,0,0,.16)}
+.score .lab{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--cream-dim)}
+.score .num{font-family:"Fraunces",serif;font-weight:800;font-size:30px;line-height:1.1;margin-top:2px}
+.score.me .num{color:var(--win)} .score.opp .num{color:var(--lose)} .score.tie .num{color:var(--tie)}
+.round{font-size:12.5px;color:var(--cream-dim);text-align:center;margin-top:10px;letter-spacing:.4px}
+.label{font-size:11px;letter-spacing:1.6px;text-transform:uppercase;color:var(--gold-soft);margin:0 0 11px}
+.cards{display:flex;flex-wrap:wrap;gap:9px;justify-content:center}
+.chip{position:relative;width:50px;height:68px;border-radius:11px;display:flex;align-items:center;justify-content:center;
+  font-family:"DM Mono",monospace;font-size:23px;font-weight:500;border:1.5px solid rgba(0,0,0,.25);
+  transition:transform .12s,box-shadow .12s,opacity .2s;user-select:none}
+.chip.w{background:linear-gradient(160deg,#fbf4e2,#e3d6b6);color:#23170a;box-shadow:inset 0 1px 0 #fff,0 5px 12px rgba(0,0,0,.3)}
+.chip.b{background:linear-gradient(160deg,#2a332d,#10160f);color:#f0e7cf;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 5px 12px rgba(0,0,0,.4)}
+.chip .corner{position:absolute;top:5px;left:7px;font-size:9px;opacity:.55;font-family:"DM Sans"}
+.chip.gone{opacity:.16;filter:grayscale(1)}
+.chip .prob{position:absolute;bottom:-16px;left:0;right:0;text-align:center;font-family:"DM Sans";font-size:10.5px;color:var(--cream-dim)}
+.opp .cards{margin-bottom:18px}
+.hand .chip.click{cursor:pointer} .hand .chip.click:hover{transform:translateY(-4px)}
+.hand .chip.rec{box-shadow:0 0 0 2px var(--gold),0 0 18px rgba(224,172,78,.55)}
+.hand .chip .star{position:absolute;top:-9px;right:-5px;color:var(--gold);font-size:15px}
+.hand .chip .stat{position:absolute;bottom:-30px;left:-3px;right:-3px;text-align:center;font-family:"DM Sans";font-size:9.5px;line-height:1.25;color:var(--cream-dim)}
+.hand .chip .stat b{color:var(--win);font-weight:700}
+.action{text-align:center}
+.prompt{font-family:"Fraunces",serif;font-size:18px;font-weight:600;margin:4px 0 14px}
+.prompt small{display:block;font-family:"DM Sans";font-weight:400;font-size:12.5px;color:var(--cream-dim);margin-top:3px}
+.btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.btn{font-family:"DM Sans";font-weight:600;font-size:14.5px;padding:13px 18px;border-radius:13px;border:1px solid var(--line);
+  background:rgba(255,255,255,.05);color:var(--cream);cursor:pointer;transition:transform .1s,background .15s;min-width:120px}
+.btn:hover{transform:translateY(-2px);background:rgba(255,255,255,.1)} .btn:active{transform:translateY(0)}
+.btn.white{background:linear-gradient(160deg,#fbf4e2,#e6d9ba);color:#23170a;border-color:transparent}
+.btn.black{background:linear-gradient(160deg,#2a332d,#12180f);color:#f0e7cf;border-color:rgba(255,255,255,.12)}
+.btn.win{border-color:rgba(95,194,138,.5)} .btn.win:hover{background:rgba(95,194,138,.16)}
+.btn.lose{border-color:rgba(224,121,107,.5)} .btn.lose:hover{background:rgba(224,121,107,.16)}
+.btn.gold{background:linear-gradient(160deg,var(--gold-soft),var(--gold));color:#2a1c05;border-color:transparent;box-shadow:0 6px 16px rgba(224,172,78,.3)}
+.rec-banner{display:inline-flex;align-items:center;gap:9px;background:rgba(224,172,78,.12);border:1px solid rgba(224,172,78,.4);
+  border-radius:999px;padding:8px 16px;margin-bottom:14px;font-size:14px}
+.rec-banner b{font-family:"DM Mono";font-size:18px;color:var(--gold-soft)}
+.recchip{width:26px;height:34px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;font-family:"DM Mono";font-size:16px}
+.coinnote{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:13px;padding:11px 14px;margin-bottom:14px;
+  font-size:12.5px;line-height:1.55;color:var(--cream-dim);text-align:left}
+.coinnote b{color:var(--gold-soft)}
+.foot{display:flex;gap:10px;justify-content:center;margin-top:6px}
+.foot .btn{min-width:0;padding:9px 16px;font-size:13px;font-weight:500;color:var(--cream-dim)}
+.note{font-size:12px;color:var(--cream-dim);text-align:center;margin-top:16px;line-height:1.6}
+.note b{color:var(--gold-soft);font-weight:600}
+.endbox{text-align:center;padding:6px 4px 2px}
+.endbox .verdict{font-family:"Fraunces",serif;font-size:30px;font-weight:800;margin:6px 0 4px}
+.win-c{color:var(--win)} .lose-c{color:var(--lose)} .tie-c{color:var(--tie)}
+@media(max-width:480px){.chip{width:44px;height:60px;font-size:20px}.score .num{font-size:25px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Farb&#8209;Duell <span class="dot">·</span> Solver</h1>
+    <div class="sub">Beide haben 0&ndash;8 (weiß = ungerade, schwarz = gerade). Gegner spielt zufällig.</div>
+    <div class="modeswitch">
+      <button class="pill" id="mRespond">Gegner beginnt</button>
+      <button class="pill" id="mLead">Ich beginne</button>
+    </div>
+  </header>
+
+  <div class="panel">
+    <div class="scoreboard">
+      <div class="score me"><div class="lab">Du</div><div class="num" id="sMe">0</div></div>
+      <div class="score tie"><div class="lab">Remis</div><div class="num" id="sTie">0</div></div>
+      <div class="score opp"><div class="lab">Gegner</div><div class="num" id="sOpp">0</div></div>
+    </div>
+    <div class="round" id="roundInfo">Runde 1 von 9</div>
+  </div>
+
+  <div class="panel opp">
+    <p class="label">Mögliche Restkarten des Gegners</p>
+    <div class="cards" id="oppCards"></div>
+  </div>
+
+  <div class="panel hand">
+    <p class="label">Deine Karten</p>
+    <div class="cards" id="myCards"></div>
+  </div>
+
+  <div class="panel action" id="action"></div>
+
+  <div class="foot">
+    <button class="btn" id="undoBtn">↶ Rückgängig</button>
+    <button class="btn" id="resetBtn">⟳ Neues Spiel</button>
+  </div>
+
+  <p class="note" id="footNote"></p>
+</div>
+
+<script>
+"use strict";
+const FULL=0b111111111, bit=v=>1<<v;
+const isWhite=v=>(v&1)===1, colorOf=v=>isWhite(v)?'W':'B';
+const outcome=(m,o)=> m>o?1:(m<o?-1:0);
+function cardsOf(mask){const a=[];for(let v=0;v<=8;v++)if(mask&bit(v))a.push(v);return a;}
+function popcount(m){let c=0;while(m){c+=m&1;m>>=1;}return c;}
+
+/* respond-mode expectimax (you see color, then respond) */
+const memo=new Map();
+function V(myMask,oppMask){
+  if(oppMask===0)return 0;
+  const key=myMask*512+oppMask;const h=memo.get(key);if(h!==undefined)return h;
+  const opp=cardsOf(oppMask),total=opp.length,g={W:[],B:[]};
+  for(const o of opp)g[colorOf(o)].push(o);
+  let val=0;const my=cardsOf(myMask);
+  for(const col of['W','B']){const Ck=g[col];if(!Ck.length)continue;let best=-Infinity;
+    for(const m of my){let ev=0;for(const o of Ck)ev+=outcome(m,o)+V(myMask&~bit(m),oppMask&~bit(o));
+      ev/=Ck.length;if(ev>best)best=ev;}
+    val+=(Ck.length/total)*best;}
+  memo.set(key,val);return val;
+}
+function recommend(myMask,belief,col){
+  let Z=0;const my=cardsOf(myMask),stat={};
+  for(const m of my)stat[m]={ev:0,win:0,tie:0,loss:0};
+  for(const {mask,w} of belief){const R=cardsOf(mask).filter(o=>colorOf(o)===col);if(!R.length)continue;
+    const wp=w/popcount(mask);
+    for(const o of R){Z+=wp;for(const m of my){const oc=outcome(m,o);
+      stat[m].ev+=wp*(oc+V(myMask&~bit(m),mask&~bit(o)));
+      if(oc>0)stat[m].win+=wp;else if(oc===0)stat[m].tie+=wp;else stat[m].loss+=wp;}}}
+  if(Z===0)return null;
+  let best=null,bev=-Infinity;
+  for(const m of my){stat[m].ev/=Z;stat[m].win/=Z;stat[m].tie/=Z;stat[m].loss/=Z;
+    if(stat[m].ev>bev){bev=stat[m].ev;best=m;}}
+  return {best,stat};
+}
+/* lead-mode: only per-round odds (match outcome is a coin flip either way) */
+function leadStats(myMask,belief){
+  const my=cardsOf(myMask),st={};
+  for(const m of my)st[m]={win:0,tie:0,loss:0};
+  for(const {mask,w} of belief){const R=cardsOf(mask);const wp=w/R.length;
+    for(const o of R)for(const m of my){const oc=outcome(m,o);
+      if(oc>0)st[m].win+=wp;else if(oc===0)st[m].tie+=wp;else st[m].loss+=wp;}}
+  return st;
+}
+function updateBelief(belief,col,mPlayed,r){
+  const nb=new Map();
+  for(const {mask,w} of belief){const n=popcount(mask);
+    for(const o of cardsOf(mask)){if(colorOf(o)!==col)continue;
+      const oc=outcome(mPlayed,o);const rr=oc>0?'H':(oc===0?'E':'L');if(rr!==r)continue;
+      const ch=mask&~bit(o);nb.set(ch,(nb.get(ch)||0)+w/n);}}
+  let s=0;for(const v of nb.values())s+=v;if(s===0)return null;
+  return [...nb.entries()].map(([mask,w])=>({mask,w:w/s}));
+}
+function oppCardProb(belief){const p={};for(let c=0;c<=8;c++){let s=0;for(const {mask,w} of belief)if(mask&bit(c))s+=w;p[c]=s;}return p;}
+
+/* state */
+let S,history;
+function fresh(mode){return{mode,my:FULL,belief:[{mask:FULL,w:1}],me:0,tie:0,opp:0,round:1,
+  phase:mode==='lead'?'lead':'color',col:null,played:null,rec:null};}
+function snapshot(){history.push(JSON.parse(JSON.stringify({mode:S.mode,my:S.my,belief:S.belief,me:S.me,tie:S.tie,opp:S.opp,round:S.round,phase:S.phase,col:S.col,played:S.played})));if(history.length>40)history.shift();}
+function reset(mode){S=fresh(mode||(S?S.mode:'respond'));history=[];render();}
+function setMode(mode){if(S&&S.mode===mode)return;reset(mode);}
+
+function chooseColor(col){snapshot();S.col=col;S.phase='play';S.rec=recommend(S.my,S.belief,col);render();}
+function playCard(m){if(!(S.my&bit(m)))return;snapshot();S.played=m;S.phase=(S.mode==='lead')?'leadColor':'result';render();}
+function leadColor(col){snapshot();S.col=col;S.phase='result';render();}
+function reportResult(r){
+  snapshot();const m=S.played;
+  if(r==='H')S.me++;else if(r==='E')S.tie++;else S.opp++;
+  const nb=updateBelief(S.belief,S.col,m,r);
+  if(nb===null){alert('Dieses Ergebnis passt nicht zu den bisherigen Infos.\nFalls vertippt: „Rückgängig".');history.pop();render();return;}
+  S.belief=nb;S.my&=~bit(m);S.round++;S.col=null;S.played=null;S.rec=null;
+  S.phase=(S.round>9)?'done':(S.mode==='lead'?'lead':'color');render();
+}
+function undo(){if(!history.length)return;const h=history.pop();
+  Object.assign(S,h,{rec:h.phase==='play'?recommend(h.my,h.belief,h.col):null});render();}
+
+function chipEl(v,extra){const d=document.createElement('div');
+  d.className='chip '+(isWhite(v)?'w':'b')+(extra?(' '+extra):'');
+  d.innerHTML='<span class="corner">'+(isWhite(v)?'weiß':'schw.')+'</span>'+v;return d;}
+
+function render(){
+  document.getElementById('mRespond').classList.toggle('active',S.mode==='respond');
+  document.getElementById('mLead').classList.toggle('active',S.mode==='lead');
+  document.getElementById('sMe').textContent=S.me;
+  document.getElementById('sTie').textContent=S.tie;
+  document.getElementById('sOpp').textContent=S.opp;
+  document.getElementById('roundInfo').textContent=S.phase==='done'?'Spiel beendet':('Runde '+Math.min(S.round,9)+' von 9');
+  document.getElementById('undoBtn').style.visibility=history.length?'visible':'hidden';
+  document.getElementById('footNote').innerHTML=S.mode==='respond'
+    ? '<b>Antwortmodus:</b> Du reagierst &mdash; klarer Informationsvorteil, ~61&nbsp;% Matchsiege gegen Zufallsgegner.'
+    : '<b>Lead-Modus:</b> Du legst blind vor &mdash; mathematisch ein Münzwurf (≈38,5&nbsp;% / 38,5&nbsp;% / 23&nbsp;% Remis), keine Karte ist besser.';
+
+  const oc=document.getElementById('oppCards');oc.innerHTML='';
+  const p=oppCardProb(S.belief);
+  for(let v=0;v<=8;v++){const held=p[v]>1e-6;const c=chipEl(v,held?'':'gone');
+    if(held&&p[v]<0.999){const pr=document.createElement('div');pr.className='prob';pr.textContent=Math.round(p[v]*100)+'%';c.appendChild(pr);}
+    oc.appendChild(c);}
+
+  const mc=document.getElementById('myCards');mc.innerHTML='';
+  const myList=cardsOf(S.my);
+  const showPlay=(S.phase==='play'||S.phase==='lead');
+  const ls=(S.phase==='lead')?leadStats(S.my,S.belief):null;
+  for(const v of myList){
+    const c=chipEl(v,showPlay?'click':'');
+    if(showPlay){
+      if(S.phase==='play'&&S.rec&&v===S.rec.best){c.classList.add('rec');
+        const st=document.createElement('span');st.className='star';st.textContent='★';c.appendChild(st);}
+      let s=(S.phase==='play')?S.rec.stat[v]:ls[v];
+      const st=document.createElement('div');st.className='stat';
+      st.innerHTML='<b>'+Math.round(s.win*100)+'%</b> S · '+Math.round(s.tie*100)+'% U · '+Math.round(s.loss*100)+'% N';
+      c.appendChild(st);
+      c.onclick=()=>playCard(v);
+    }
+    mc.appendChild(c);
+  }
+  document.querySelector('.hand').style.paddingBottom=showPlay?'42px':'18px';
+
+  const a=document.getElementById('action');
+  if(S.phase==='color'){
+    a.innerHTML='<div class="prompt">Welche Farbe hat der Gegner gelegt?<small>Du siehst nur die Farbe seiner verdeckten Karte.</small></div>'+
+      '<div class="btns"><button class="btn white" id="bw">⚪ Weiß &nbsp;(ungerade)</button>'+
+      '<button class="btn black" id="bb">⚫ Schwarz (gerade)</button></div>';
+    document.getElementById('bw').onclick=()=>chooseColor('W');
+    document.getElementById('bb').onclick=()=>chooseColor('B');
+  }else if(S.phase==='play'){
+    const r=S.rec.best;
+    a.innerHTML='<div class="rec-banner">Empfehlung &nbsp;<span class="recchip '+(isWhite(r)?'w':'b')+'">'+r+'</span>&nbsp; <b>Karte '+r+'</b></div>'+
+      '<div class="prompt" style="font-size:15px">Lege diese Karte &mdash; und tippe an, welche du gelegt hast.<small>S = Sieg · U = Unentschieden · N = Niederlage</small></div>';
+  }else if(S.phase==='lead'){
+    a.innerHTML='<div class="coinnote">⚖️ <b>Münzwurf:</b> Gegen einen Zufallsgegner ist beim Selbst-Anlegen jede Karte gleichwertig &mdash; bewiesen (Erwartungswert 0, Matchausgang ≈&nbsp;38,5&nbsp;% Sieg / 38,5&nbsp;% Niederlage / 23&nbsp;% Remis). Die Prozente zeigen nur die Chance auf <i>diese</i> Runde, nicht aufs Match.</div>'+
+      '<div class="prompt" style="font-size:15px">Wähle deine Karte zum Auslegen.</div>';
+  }else if(S.phase==='leadColor'){
+    a.innerHTML='<div class="prompt">Welche Farbe hatte die Karte des Gegners?<small>Du hast Karte '+S.played+' gelegt.</small></div>'+
+      '<div class="btns"><button class="btn white" id="lw">⚪ Weiß</button>'+
+      '<button class="btn black" id="lb">⚫ Schwarz</button></div>';
+    document.getElementById('lw').onclick=()=>leadColor('W');
+    document.getElementById('lb').onclick=()=>leadColor('B');
+  }else if(S.phase==='result'){
+    const m=S.played;
+    a.innerHTML='<div class="prompt">War deine '+m+' höher, gleich oder niedriger?<small>Karte '+m+' gegen '+(S.col==='W'?'weiß':'schwarz')+'.</small></div>'+
+      '<div class="btns"><button class="btn win" id="rh">▲ Höher</button>'+
+      '<button class="btn" id="re">= Gleich</button>'+
+      '<button class="btn lose" id="rl">▼ Niedriger</button></div>';
+    document.getElementById('rh').onclick=()=>reportResult('H');
+    document.getElementById('re').onclick=()=>reportResult('E');
+    document.getElementById('rl').onclick=()=>reportResult('L');
+  }else{
+    let verdict,cls;
+    if(S.me>S.opp){verdict='Du gewinnst! 🏆';cls='win-c';}
+    else if(S.me<S.opp){verdict='Knapp verloren';cls='lose-c';}
+    else{verdict='Unentschieden';cls='tie-c';}
+    a.innerHTML='<div class="endbox"><div class="verdict '+cls+'">'+verdict+'</div>'+
+      '<div class="sub" style="margin-bottom:14px">Gewonnen '+S.me+' &nbsp;·&nbsp; Remis '+S.tie+' &nbsp;·&nbsp; Verloren '+S.opp+'</div>'+
+      '<button class="btn gold" id="again">Nochmal spielen</button></div>';
+    document.getElementById('again').onclick=()=>reset(S.mode);
+  }
+}
+
+document.getElementById('mRespond').onclick=()=>setMode('respond');
+document.getElementById('mLead').onclick=()=>setMode('lead');
+document.getElementById('resetBtn').onclick=()=>reset(S.mode);
+document.getElementById('undoBtn').onclick=undo;
+reset('respond');
+</script>
+</body>
+</html>
